@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omni Dashboard Embed</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .form-group label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            min-width: 200px;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        
+        button:hover {
+            background: #45a049;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .iframe-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+            min-height: 600px;
+        }
+        
+        #omniFrame {
+            width: 100%;
+            height: 800px;
+            border: none;
+            display: none;
+        }
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 800px;
+            color: #666;
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .info {
+            background: #e3f2fd;
+            color: #1565c0;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Omni Dashboard Embed</h1>
+            <div class="controls">
+                <div class="form-group">
+                    <label for="externalId">User ID (externalId)</label>
+                    <input type="text" id="externalId" placeholder="user123" value="demo-user">
+                </div>
+                <div class="form-group">
+                    <label for="userName">User Name</label>
+                    <input type="text" id="userName" placeholder="John Doe" value="Demo User">
+                </div>
+                <div class="form-group">
+                    <button onclick="loadDashboard()">Load Dashboard</button>
+                </div>
+            </div>
+            <div class="error" id="errorMessage"></div>
+            <div class="info">
+                💡 Enter a user ID and name, then click "Load Dashboard" to generate and display the embedded Omni dashboard.
+            </div>
+        </div>
+        
+        <div class="iframe-container">
+            <div class="loading" id="loading">Loading dashboard...</div>
+            <iframe id="omniFrame" title="Omni Dashboard"></iframe>
+        </div>
+    </div>
+
+    <script>
+        async function loadDashboard() {
+            const externalId = document.getElementById('externalId').value.trim();
+            const userName = document.getElementById('userName').value.trim();
+            const errorDiv = document.getElementById('errorMessage');
+            const loadingDiv = document.getElementById('loading');
+            const frame = document.getElementById('omniFrame');
+            
+            // Reset UI
+            errorDiv.style.display = 'none';
+            frame.style.display = 'none';
+            loadingDiv.style.display = 'flex';
+            
+            if (!externalId || !userName) {
+                showError('Please enter both User ID and User Name');
+                loadingDiv.style.display = 'none';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/embed-url', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        externalId: externalId,
+                        name: userName,
+                        dashboardId: '4cea55ad'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to generate embed URL');
+                }
+                
+                // Log the embed URL before setting it to the iframe
+                console.log('📋 Generated Embed URL:');
+                console.log(data.embedUrl);
+                console.log('📋 URL Parameters:');
+                const url = new URL(data.embedUrl);
+                url.searchParams.forEach((value, key) => {
+                    console.log(`  ${key}: ${value}`);
+                });
+                
+                // Set iframe source and show it
+                frame.src = data.embedUrl;
+                frame.style.display = 'block';
+                loadingDiv.style.display = 'none';
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showError(error.message || 'Failed to load dashboard. Please check your configuration.');
+                loadingDiv.style.display = 'none';
+            }
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = `❌ ${message}`;
+            errorDiv.style.display = 'block';
+        }
+        
+        // Load dashboard on page load with default values
+        window.addEventListener('DOMContentLoaded', () => {
+            // Auto-load is optional - uncomment if you want it
+            // loadDashboard();
+        });
+    </script>
+</body>
+</html>
