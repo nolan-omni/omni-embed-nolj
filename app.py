@@ -8,12 +8,15 @@ import json
 import logging
 import requests
 import urllib.parse
-from flask import Flask, render_template, request, jsonify
+import secrets
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from dotenv import load_dotenv
 
 load_dotenv()
 
 app = Flask(__name__)
+# Generate a secret key for sessions (in production, use a fixed secret from env)
+app.secret_key = os.getenv('SECRET_KEY', secrets.token_hex(16))
 
 # Configure logging
 logging.basicConfig(
@@ -29,6 +32,25 @@ OMNI_API_URL = f"https://{OMNI_ORG}.omniapp.co/embed/sso/generate-url"
 OMNI_BASE_URL = f"https://{OMNI_ORG}.embed-omniapp.co"
 DEFAULT_DASHBOARD_ID = '4cea55ad'
 
+# User profiles for quick login
+USER_PROFILES = {
+    'nolj': {
+        'user_id': 'nolj',
+        'name': 'Nolan',
+        'password': 'omni',
+        'entity': 'Washburne',
+        'connection_id': '8d9266b9-5233-47c6-ae3b-76d86cf6ad07',
+        'connection_role': 'RESTRICTED_QUERIER',
+        'entity_folder_content_role': 'EDITOR'
+    }
+    # Add more profiles here in the future
+    # 'profile2': {
+    #     'user_id': 'user2',
+    #     'name': 'User Two',
+    #     ...
+    # }
+}
+
 if not OMNI_EMBED_SECRET:
     print("⚠️  WARNING: OMNI_EMBED_SECRET not set!")
     print("   Get your secret key from: Settings → Embed → Admin in your Omni instance")
@@ -40,7 +62,7 @@ def generate_signed_url(content_path, external_id, name, options=None):
     This uses the official API instead of manual signature generation.
     
     Args:
-        content_path: Path to the content (e.g., /dashboards/4cea55ad)
+        content_path: Path to the content (e.g., /dashboards/4cea55ad) or None for APPLICATION mode
         external_id: Unique identifier for the user in your system
         name: Display name for the user
         options: Optional dict with theme, userAttributes, etc.
@@ -57,12 +79,15 @@ def generate_signed_url(content_path, external_id, name, options=None):
     # Build request payload for Omni API
     # According to docs: https://docs.omni.co/embed/setup/standard-sso#api
     payload = {
-        'contentPath': content_path,
         'externalId': external_id,
         'name': name,
-        'secret': OMNI_EMBED_SECRET,
-        'mode': 'SINGLE_CONTENT'  # Set mode to SINGLE_CONTENT as requested
+        'secret': OMNI_EMBED_SECRET
     }
+    
+    # Always include contentPath (required by API)
+    # For APPLICATION mode, this will be "/"
+    if content_path:
+        payload['contentPath'] = content_path
     
     # Add optional parameters
     # Note: JSON encoded values (userAttributes, connectionRoles) should be URL encoded
@@ -127,24 +152,142 @@ def generate_signed_url(content_path, external_id, name, options=None):
 
 @app.route('/')
 def index():
-    """Main page with embedded dashboard"""
-    return render_template('index.html', 
-                         org=OMNI_ORG, 
-                         dashboard_id=DEFAULT_DASHBOARD_ID)
+    """Redirect to login or dashboard based on auth status"""
+    if 'user_id' in session:
+        return redirect(url_for('dashboard'))
+    return redirect(url_for('login'))
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """Login page"""
+    if request.method == 'GET':
+        # Pass profiles to template
+        return render_template('login.html', profiles=USER_PROFILES)
+    
+    if request.method == 'POST':
+        user_id = request.form.get('user_id', '').strip()
+        name = request.form.get('name', '').strip()
+        password = request.form.get('password', '').strip()
+        
+        # Validate password (hardcoded to "omni" for now)
+        if password != 'omni':
+            return render_template('login.html', error='Invalid password')
+        
+        # Validate required fields
+        if not user_id or not name:
+            return render_template('login.html', error='User ID and Name are required')
+        
+        # Store user info in session
+        session['user_id'] = user_id
+        session['name'] = name
+        
+        # Store optional Omni embed parameters
+        # Basic parameters
+        if request.form.get('email'):
+            session['email'] = request.form.get('email', '').strip()
+        if request.form.get('entity'):
+            session['entity'] = request.form.get('entity', '').strip()
+        if request.form.get('theme'):
+            session['theme'] = request.form.get('theme', '').strip()
+        if request.form.get('prefersDark'):
+            session['prefersDark'] = request.form.get('prefersDark') == 'true'
+        
+        # userAttributes - parse as JSON
+        user_attrs_str = request.form.get('userAttributes', '').strip()
+        if user_attrs_str:
+            try:
+                user_attrs = json.loads(user_attrs_str)
+                session['userAttributes'] = user_attrs
+            except json.JSONDecodeError:
+                return render_template('login.html', error='Invalid JSON in userAttributes field')
+        
+        # connectionRoles - build from connectionId and connectionRole dropdowns
+        connection_id = request.form.get('connectionId', '').strip()
+        connection_role = request.form.get('connectionRole', '').strip()
+        if connection_id and connection_role:
+            # Build connectionRoles as JSON object
+            session['connectionRoles'] = {connection_id: connection_role}
+        
+        # entityFolderContentRole
+        if request.form.get('entityFolderContentRole'):
+            session['entityFolderContentRole'] = request.form.get('entityFolderContentRole', '').strip()
+        
+        # groups - comma-separated or JSON array
+        groups_str = request.form.get('groups', '').strip()
+        if groups_str:
+            try:
+                # Try parsing as JSON first
+                groups = json.loads(groups_str)
+                session['groups'] = groups if isinstance(groups, list) else [groups]
+            except json.JSONDecodeError:
+                # If not JSON, treat as comma-separated
+                session['groups'] = [g.strip() for g in groups_str.split(',') if g.strip()]
+        
+        # Redirect to dashboard
+        return redirect(url_for('dashboard'))
+    
+    # GET request - show login page
+    return render_template('login.html')
+
+
+@app.route('/logout')
+def logout():
+    """Logout and clear session"""
+    session.clear()
+    return redirect(url_for('login'))
+
+
+@app.route('/dashboard')
+def dashboard():
+    """Dashboard page with tabs"""
+    # Check if user is logged in
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    
+    # Check if user has RESTRICTED_QUERIER role to show Application tab
+    connection_roles = session.get('connectionRoles', {})
+    has_restricted_querier = False
+    if isinstance(connection_roles, dict):
+        # Check if any connection has RESTRICTED_QUERIER role
+        has_restricted_querier = any(
+            role == 'RESTRICTED_QUERIER' 
+            for role in connection_roles.values()
+        )
+    
+    return render_template('dashboard.html',
+                         org=OMNI_ORG,
+                         dashboard_id=DEFAULT_DASHBOARD_ID,
+                         user_id=session.get('user_id'),
+                         user_name=session.get('name'),
+                         last_embed_url=session.get('last_embed_url', ''),
+                         show_application_tab=has_restricted_querier)
 
 
 @app.route('/api/embed-url', methods=['POST'])
 def get_embed_url():
     """API endpoint to generate signed embed URL"""
+    # Check if user is logged in
+    if 'user_id' not in session:
+        return jsonify({'error': 'Unauthorized'}), 401
+    
     try:
         data = request.get_json() or {}
         
-        content_path = data.get('contentPath')
-        external_id = data.get('externalId')
-        name = data.get('name')
+        # Use session data if not provided in request
+        external_id = data.get('externalId', session.get('user_id'))
+        name = data.get('name', session.get('name'))
         
-        # If contentPath not provided, use default dashboard
-        if not content_path:
+        # Check if this is APPLICATION mode (full app, no specific content)
+        mode = data.get('mode', '')
+        content_path = data.get('contentPath')
+        
+        # For APPLICATION mode, use root path
+        # For other modes, use provided contentPath or default dashboard
+        if mode == 'APPLICATION':
+            # For APPLICATION mode, use root path to show full application
+            content_path = "/"
+        elif not content_path:
             dashboard_id = data.get('dashboardId', DEFAULT_DASHBOARD_ID)
             content_path = f"/dashboards/{dashboard_id}"
         
@@ -154,12 +297,20 @@ def get_embed_url():
                 'error': 'Missing required parameters: externalId and name are required'
             }), 400
         
-        # Build options dict
+        # Build options dict from request data or session
         options = {}
-        for key in ['theme', 'userAttributes', 'connectionRoles', 'prefersDark', 
-                   'customTheme', 'filterSearchParam', 'linkAccess', 'preserveEntityFolderContentRole']:
+        
+        # Get parameters from request data first, then fall back to session
+        param_keys = ['theme', 'userAttributes', 'connectionRoles', 'prefersDark', 
+                     'customTheme', 'filterSearchParam', 'linkAccess', 'preserveEntityFolderContentRole',
+                     'email', 'entity', 'groups', 'mode', 'entityFolderContentRole',
+                     'entityFolderGroupContentRole', 'modelRoles', 'accessBoost', 'uiSettings']
+        
+        for key in param_keys:
             if key in data:
                 options[key] = data[key]
+            elif key in session:
+                options[key] = session[key]
         
         if not OMNI_EMBED_SECRET:
             return jsonify({
@@ -170,6 +321,9 @@ def get_embed_url():
         
         logger.info(f"Generated embed URL for user: {external_id} ({name})")
         logger.info(f"Content path: {content_path}")
+        
+        # Store the generated URL in session for display on dashboard
+        session['last_embed_url'] = embed_url
         
         return jsonify({
             'embedUrl': embed_url,

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Omni Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .login-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .form-section {
+            margin-bottom: 30px;
+        }
+        
+        .form-section h3 {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            transition: border-color 0.2s;
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group small {
+            display: block;
+            color: #666;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+        
+        .advanced-section {
+            margin-top: 20px;
+            border-top: 1px solid #e0e0e0;
+            padding-top: 20px;
+        }
+        
+        .advanced-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            padding: 12px;
+            background: #f5f5f5;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            transition: background 0.2s;
+        }
+        
+        .advanced-toggle:hover {
+            background: #eeeeee;
+        }
+        
+        .advanced-toggle span {
+            font-size: 14px;
+            font-weight: 500;
+            color: #667eea;
+        }
+        
+        .advanced-toggle-icon {
+            transition: transform 0.3s;
+            font-size: 18px;
+            color: #667eea;
+        }
+        
+        .advanced-toggle-icon.expanded {
+            transform: rotate(180deg);
+        }
+        
+        .advanced-content {
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        .advanced-content.show {
+            display: block;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .login-container h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .login-container p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h1>🔐 Login</h1>
+        <p>Enter your credentials to access the dashboard</p>
+        
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+        
+        <form method="POST" action="{{ url_for('login') }}" id="loginForm">
+            <!-- Profile Selector -->
+            <div class="form-section">
+                <div class="form-group">
+                    <label for="profile">Quick Profile (Optional)</label>
+                    <select id="profile" name="profile" onchange="loadProfile()">
+                        <option value="">Select a profile...</option>
+                        {% for profile_key, profile_data in profiles.items() %}
+                        <option value="{{ profile_key }}">{{ profile_key|title }}</option>
+                        {% endfor %}
+                    </select>
+                    <small>Select a profile to auto-fill form fields</small>
+                </div>
+            </div>
+            
+            <!-- Required Fields -->
+            <div class="form-section">
+                <h3>Required Information</h3>
+                <div class="form-group">
+                    <label for="user_id">User ID *</label>
+                    <input type="text" id="user_id" name="user_id" placeholder="Enter your user ID" required autofocus>
+                </div>
+                
+                <div class="form-group">
+                    <label for="name">Name *</label>
+                    <input type="text" id="name" name="name" placeholder="Enter your name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password *</label>
+                    <input type="password" id="password" name="password" placeholder="Enter password" required>
+                </div>
+            </div>
+            
+            <!-- Advanced Options -->
+            <div class="advanced-section">
+                <div class="advanced-toggle" onclick="toggleAdvanced()">
+                    <span>⚙️ Advanced Options</span>
+                    <span class="advanced-toggle-icon" id="advancedIcon">▼</span>
+                </div>
+                
+                <div class="advanced-content" id="advancedContent">
+                    <!-- User Configuration -->
+                    <div class="form-section">
+                        <h3>User Configuration</h3>
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" name="email" placeholder="user@example.com">
+                            <small>Populates the from email for entity users when sharing content</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="entity">Entity</label>
+                            <input type="text" id="entity" name="entity" placeholder="Entity identifier">
+                            <small>User group identifier to associate the embed user with a larger group</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="userAttributes">User Attributes (JSON)</label>
+                            <textarea id="userAttributes" name="userAttributes" placeholder='{"country":"Townsville", "associated_ids":[9,10,11], "omni_user_timezone":"America/New_York"}'></textarea>
+                            <small>JSON object with user attributes. Example: {"country":"Townsville", "associated_ids":[9,10,11], "omni_user_timezone":"America/New_York"}</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="groups">Groups</label>
+                            <input type="text" id="groups" name="groups" placeholder="group1,group2 or [&quot;group1&quot;,&quot;group2&quot;]">
+                            <small>Comma-separated list or JSON array of group names</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Access & Roles -->
+                    <div class="form-section">
+                        <h3>Access & Roles</h3>
+                        <div class="form-group">
+                            <label for="connectionId">Connection ID</label>
+                            <input type="text" id="connectionId" name="connectionId" value="8d9266b9-5233-47c6-ae3b-76d86cf6ad07" placeholder="Connection ID">
+                            <small>The connection ID to assign a role to</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="connectionRole">Connection Role</label>
+                            <select id="connectionRole" name="connectionRole">
+                                <option value="">Select a role...</option>
+                                <option value="VIEWER">VIEWER</option>
+                                <option value="EDITOR">EDITOR</option>
+                                <option value="RESTRICTED_QUERIER">RESTRICTED_QUERIER</option>
+                            </select>
+                            <small>Role for the connection. RESTRICTED_QUERIER enables Application mode tab.</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="entityFolderContentRole">Entity Folder Content Role</label>
+                            <select id="entityFolderContentRole" name="entityFolderContentRole">
+                                <option value="">Select a role...</option>
+                                <option value="VIEWER">VIEWER - Can see content but cannot save</option>
+                                <option value="EDITOR">EDITOR - Can see and save content</option>
+                                <option value="MANAGER">MANAGER - Can see, save, and manage permissions</option>
+                                <option value="NO_ACCESS">NO_ACCESS - Cannot see top-level folder</option>
+                            </select>
+                            <small>Specifies the content role the embed user will be given to their shared entity folder</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Appearance -->
+                    <div class="form-section">
+                        <h3>Appearance</h3>
+                        <div class="form-group">
+                            <label for="theme">Theme</label>
+                            <select id="theme" name="theme">
+                                <option value="">Default</option>
+                                <option value="light">Light</option>
+                                <option value="dark">Dark</option>
+                                <option value="vibes">Vibes</option>
+                            </select>
+                            <small>Built-in Omni application theme</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="prefersDark">Prefers Dark Mode</label>
+                            <select id="prefersDark" name="prefersDark">
+                                <option value="false">Light</option>
+                                <option value="true">Dark</option>
+                            </select>
+                            <small>Controls whether the embed session has a light or dark mode appearance</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button type="submit">Login</button>
+        </form>
+    </div>
+    
+    <script>
+        // Profile data from server
+        const profiles = {{ profiles|tojson }};
+        
+        function loadProfile() {
+            const profileSelect = document.getElementById('profile');
+            const selectedProfile = profileSelect.value;
+            
+            if (!selectedProfile || !profiles[selectedProfile]) {
+                return;
+            }
+            
+            const profile = profiles[selectedProfile];
+            
+            // Populate required fields
+            if (profile.user_id) document.getElementById('user_id').value = profile.user_id;
+            if (profile.name) document.getElementById('name').value = profile.name;
+            if (profile.password) document.getElementById('password').value = profile.password;
+            
+            // Populate advanced fields if they exist
+            if (profile.entity) document.getElementById('entity').value = profile.entity;
+            if (profile.connection_id) document.getElementById('connectionId').value = profile.connection_id;
+            if (profile.connection_role) document.getElementById('connectionRole').value = profile.connection_role;
+            if (profile.entity_folder_content_role) {
+                document.getElementById('entityFolderContentRole').value = profile.entity_folder_content_role;
+            }
+            if (profile.email) document.getElementById('email').value = profile.email;
+            if (profile.userAttributes) {
+                document.getElementById('userAttributes').value = typeof profile.userAttributes === 'string' 
+                    ? profile.userAttributes 
+                    : JSON.stringify(profile.userAttributes, null, 2);
+            }
+            if (profile.groups) {
+                document.getElementById('groups').value = Array.isArray(profile.groups)
+                    ? profile.groups.join(', ')
+                    : profile.groups;
+            }
+            if (profile.theme) document.getElementById('theme').value = profile.theme;
+            if (profile.prefersDark !== undefined) {
+                document.getElementById('prefersDark').value = profile.prefersDark.toString();
+            }
+            
+            // Auto-expand advanced section if any advanced fields are populated
+            if (profile.entity || profile.connection_id || profile.email || profile.userAttributes) {
+                const content = document.getElementById('advancedContent');
+                const icon = document.getElementById('advancedIcon');
+                if (!content.classList.contains('show')) {
+                    content.classList.add('show');
+                    icon.classList.add('expanded');
+                }
+            }
+        }
+        
+        function toggleAdvanced() {
+            const content = document.getElementById('advancedContent');
+            const icon = document.getElementById('advancedIcon');
+            
+            if (content.classList.contains('show')) {
+                content.classList.remove('show');
+                icon.classList.remove('expanded');
+            } else {
+                content.classList.add('show');
+                icon.classList.add('expanded');
+            }
+        }
+    </script>
+</body>
+</html>
