@@ -291,6 +291,125 @@
         .copy-btn.copied {
             background: #4CAF50;
         }
+        
+        /* Instructional Guide System */
+        .guide-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            z-index: 3000;
+            pointer-events: none; /* Allow clicks to pass through */
+        }
+        
+        .guide-overlay.show {
+            display: block;
+        }
+        
+        .guide-popup {
+            position: absolute;
+            background: rgba(99, 102, 241, 0.55); /* Balanced opacity - prominent but not obtrusive */
+            backdrop-filter: blur(3px); /* Reduced blur for less obtrusive effect */
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.25);
+            max-width: 350px;
+            z-index: 3001;
+            cursor: default;
+            animation: fadeInScale 0.3s ease-out;
+            pointer-events: auto; /* Popup itself is clickable */
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+        
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .guide-popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+            gap: 12px;
+        }
+        
+        .guide-popup-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #fff;
+            margin: 0;
+            flex: 1;
+            padding-right: 8px;
+        }
+        
+        .guide-popup-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            color: #fff;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+        
+        .guide-popup-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .guide-popup-content {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.95);
+            line-height: 1.6;
+            margin: 0;
+        }
+        
+        .guide-popup-arrow {
+            display: inline-block;
+            margin-left: 8px;
+            animation: bounceDown 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes bounceDown {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(8px);
+            }
+        }
+        
+        /* Popup positions */
+        .guide-popup.top-left {
+            top: 150px;
+            left: 300px; /* Shifted right by 100px */
+        }
+        
+        .guide-popup.bottom-center {
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .guide-popup.bottom-center .guide-popup-arrow {
+            animation: bounceDown 1.5s ease-in-out infinite;
+        }
     </style>
 </head>
 <body>
@@ -333,6 +452,11 @@
                 
                 <!-- Electrical Usage Tab -->
                 <div class="tab-content active" id="electrical-tab">
+                    <!-- Instructional Guide -->
+                    <div class="guide-overlay" id="guideOverlay">
+                        <div class="guide-popup" id="guidePopup"></div>
+                    </div>
+                    
                     <div class="iframe-container">
                         <div class="loading" id="loading-electrical">Loading dashboard...</div>
                         <iframe id="omniFrameElectrical" title="Omni Dashboard - Electrical Usage"></iframe>
@@ -607,15 +731,202 @@
                 // Load content based on tab
                 if (tabId === 'electrical') {
                     loadElectricalDashboard();
+                    // Show guide for electrical tab after a delay
+                    setTimeout(() => {
+                        showElectricalGuide();
+                    }, 1000);
                 } else if (tabId === 'application') {
                     loadApplication();
                 }
             });
         });
         
+        // Instructional Guide System
+        const GuideSystem = {
+            currentStep: 0,
+            steps: [],
+            storageKey: 'omni_guide_completed',
+            
+            init: function(steps) {
+                this.steps = steps;
+                // Check if guide was already completed
+                const completed = localStorage.getItem(this.storageKey);
+                if (completed === 'true') {
+                    return; // Don't show guide if already completed
+                }
+                this.showStep(0);
+            },
+            
+            showStep: function(stepIndex) {
+                if (stepIndex >= this.steps.length) {
+                    this.complete();
+                    return;
+                }
+                
+                const step = this.steps[stepIndex];
+                const overlay = document.getElementById('guideOverlay');
+                const popup = document.getElementById('guidePopup');
+                
+                if (!overlay || !popup) return;
+                
+                // Set popup content
+                popup.innerHTML = `
+                    <div class="guide-popup-header">
+                        <h3 class="guide-popup-title">${step.title || 'Guide'}</h3>
+                        <button class="guide-popup-close" onclick="GuideSystem.nextStep()">×</button>
+                    </div>
+                    <p class="guide-popup-content">${step.content}${step.arrow ? '<span class="guide-popup-arrow">↓</span>' : ''}</p>
+                `;
+                
+                // Set position
+                popup.className = `guide-popup ${step.position || 'top-left'}`;
+                
+                // Show overlay and popup
+                overlay.classList.add('show');
+                this.currentStep = stepIndex;
+            },
+            
+            nextStep: function() {
+                this.showStep(this.currentStep + 1);
+            },
+            
+            complete: function() {
+                const overlay = document.getElementById('guideOverlay');
+                if (overlay) {
+                    overlay.classList.remove('show');
+                }
+                localStorage.setItem(this.storageKey, 'true');
+            },
+            
+            reset: function() {
+                localStorage.removeItem(this.storageKey);
+                this.currentStep = 0;
+                // Hide any visible popup
+                const overlay = document.getElementById('guideOverlay');
+                if (overlay) {
+                    overlay.classList.remove('show');
+                }
+            }
+        };
+        
+        // Setup guide steps for Electrical Usage tab
+        const electricalGuideSteps = [
+            {
+                title: 'Seasonal Data',
+                content: 'You can choose to view seasonal data by usage or cost with this dropdown',
+                position: 'top-left'
+            },
+            {
+                title: 'Scroll for More',
+                content: 'Scroll for more',
+                position: 'bottom-center',
+                arrow: true
+            }
+        ];
+        
+        // Show guide when Electrical Usage tab is active
+        function showElectricalGuide() {
+            // Only show if we're on the electrical tab
+            const electricalTab = document.getElementById('electrical-tab');
+            if (electricalTab && electricalTab.classList.contains('active')) {
+                GuideSystem.init(electricalGuideSteps);
+            }
+        }
+        
+        // Make reset function available globally for easy access
+        window.resetGuide = function() {
+            GuideSystem.reset();
+            console.log('✅ Guide reset! It will show again on next page load.');
+        };
+        
+        // Guide positioning helper - shows coordinates and allows testing positions
+        window.guidePositionHelper = function() {
+            const popup = document.getElementById('guidePopup');
+            if (!popup) {
+                console.log('❌ Guide popup not found. Make sure you\'re on the Electrical Usage tab.');
+                return;
+            }
+            
+            const rect = popup.getBoundingClientRect();
+            const position = window.getComputedStyle(popup).position;
+            const top = popup.style.top || window.getComputedStyle(popup).top;
+            const left = popup.style.left || window.getComputedStyle(popup).left;
+            
+            console.log('📍 Current Guide Position:');
+            console.log(`   CSS Position: ${position}`);
+            console.log(`   Top: ${top}`);
+            console.log(`   Left: ${left}`);
+            console.log(`   Actual Position (getBoundingClientRect):`);
+            console.log(`     Top: ${rect.top}px`);
+            console.log(`     Left: ${rect.left}px`);
+            console.log(`     Width: ${rect.width}px`);
+            console.log(`     Height: ${rect.height}px`);
+            console.log('');
+            console.log('💡 To test a new position, use:');
+            console.log('   testGuidePosition(top, left)');
+            console.log('   Example: testGuidePosition("200px", "400px")');
+        };
+        
+        // Test guide position
+        window.testGuidePosition = function(top, left) {
+            const popup = document.getElementById('guidePopup');
+            if (!popup) {
+                console.log('❌ Guide popup not found.');
+                return;
+            }
+            
+            // Show the popup if it's not visible
+            const overlay = document.getElementById('guideOverlay');
+            if (overlay) {
+                overlay.classList.add('show');
+            }
+            
+            // Set position
+            popup.style.position = 'absolute';
+            popup.style.top = top;
+            popup.style.left = left;
+            popup.style.transform = ''; // Clear any transform
+            
+            // Add test content
+            popup.innerHTML = `
+                <div class="guide-popup-header">
+                    <h3 class="guide-popup-title">Position Test</h3>
+                    <button class="guide-popup-close" onclick="document.getElementById('guideOverlay').classList.remove('show')">×</button>
+                </div>
+                <p class="guide-popup-content">Testing position: top=${top}, left=${left}</p>
+            `;
+            
+            console.log(`✅ Guide positioned at top=${top}, left=${left}`);
+            console.log('💡 Use guidePositionHelper() to see current coordinates');
+        };
+        
+        // Also expose it via console message on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log('💡 Guide Helper Functions:');
+            console.log('   resetGuide() - Reset the guide to show again');
+            console.log('   guidePositionHelper() - Show current guide position info');
+            console.log('   testGuidePosition(top, left) - Test a new position');
+        });
+        
+        // Close guide when clicking outside popup (on the overlay)
+        document.addEventListener('click', function(e) {
+            const overlay = document.getElementById('guideOverlay');
+            const popup = document.getElementById('guidePopup');
+            if (overlay && overlay.classList.contains('show')) {
+                // Close if clicking the overlay itself (not the popup)
+                if (e.target === overlay) {
+                    GuideSystem.nextStep();
+                }
+            }
+        });
+        
         // Load electrical dashboard when page loads
         window.addEventListener('DOMContentLoaded', () => {
             loadElectricalDashboard();
+            // Show guide after a short delay to ensure iframe is loaded
+            setTimeout(() => {
+                showElectricalGuide();
+            }, 1500);
         });
     </script>
 </body>
