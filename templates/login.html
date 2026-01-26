@@ -304,8 +304,26 @@
                                 <option value="VIEWER">VIEWER</option>
                                 <option value="EDITOR">EDITOR</option>
                                 <option value="RESTRICTED_QUERIER">RESTRICTED_QUERIER</option>
+                                <option value="RESTRICTED_QUERIER_NO_AI">RESTRICTED_QUERIER_NO_AI</option>
                             </select>
                             <small>Role for the connection. RESTRICTED_QUERIER enables Application mode tab.</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="modelId">Model ID</label>
+                            <input type="text" id="modelId" name="modelId" placeholder="Model ID">
+                            <small>The model ID to assign a role to</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="modelRole">Model Role</label>
+                            <select id="modelRole" name="modelRole">
+                                <option value="">Select a role...</option>
+                                <option value="VIEWER">VIEWER</option>
+                                <option value="RESTRICTED_QUERIER">RESTRICTED_QUERIER</option>
+                                <option value="RESTRICTED_QUERIER_NO_AI">RESTRICTED_QUERIER_NO_AI</option>
+                            </select>
+                            <small>Role for the model. Must be equal to or more permissive than connection role.</small>
                         </div>
                         
                         <div class="form-group">
@@ -374,6 +392,15 @@
             if (profile.entity) document.getElementById('entity').value = profile.entity;
             if (profile.connection_id) document.getElementById('connectionId').value = profile.connection_id;
             if (profile.connection_role) document.getElementById('connectionRole').value = profile.connection_role;
+            if (profile.modelRoles) {
+                // modelRoles is a dict like {model_id: role}
+                const modelIds = Object.keys(profile.modelRoles);
+                const modelRoles = Object.values(profile.modelRoles);
+                if (modelIds.length > 0) {
+                    document.getElementById('modelId').value = modelIds[0];
+                    document.getElementById('modelRole').value = modelRoles[0];
+                }
+            }
             if (profile.entity_folder_content_role) {
                 document.getElementById('entityFolderContentRole').value = profile.entity_folder_content_role;
             }

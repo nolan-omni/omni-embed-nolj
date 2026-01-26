@@ -41,19 +41,168 @@ USER_PROFILES = {
         'entity': 'Washburne',
         'connection_id': '8d9266b9-5233-47c6-ae3b-76d86cf6ad07',
         'connection_role': 'RESTRICTED_QUERIER',
-        'entity_folder_content_role': 'EDITOR'
+        'entity_folder_content_role': 'EDITOR',
+        'groups': ['Embed User']
+    },
+    # DC 9 - Charleston SC profiles
+    'DC 9 - Charleston SC': {
+        'user_id': 'dc9-user',
+        'name': 'DC 9 User',
+        'password': 'omni',
+        'entity': 'DC 9 - Charleston SC',
+        'connection_id': '98411dc2-a15c-459a-aebe-019ef30c38a4',
+        'connection_role': 'VIEWER',
+        'entity_folder_content_role': 'VIEWER',
+        'userAttributes': {'dc_id': 9},
+        'groups': ['Embed User']
+    },
+    'DC 9 - Charleston SC (Admin)': {
+        'user_id': 'dc9-admin',
+        'name': 'DC 9 Admin',
+        'password': 'omni',
+        'entity': 'DC 9 - Charleston SC',
+        'connection_id': '98411dc2-a15c-459a-aebe-019ef30c38a4',
+        'connection_role': 'RESTRICTED_QUERIER',
+        'entity_folder_content_role': 'MANAGER',
+        'userAttributes': {'dc_id': 9},
+        'groups': ['Embed User']
+    },
+    'DC 9 - Charleston SC (Ops)': {
+        'user_id': 'dc9-ops',
+        'name': 'DC 9 Ops',
+        'password': 'omni',
+        'entity': 'DC 9 - Charleston SC',
+        'connection_id': '98411dc2-a15c-459a-aebe-019ef30c38a4',
+        'connection_role': 'RESTRICTED_QUERIER',
+        'entity_folder_content_role': 'VIEWER',
+        'userAttributes': {'dc_id': 9},
+        'groups': ['Embed User']
+    },
+    # DC 4 - Los Angeles CA profiles
+    'DC 4 - Los Angeles CA': {
+        'user_id': 'dc4-user',
+        'name': 'DC 4 User',
+        'password': 'omni',
+        'entity': 'DC 4 - Los Angeles CA',
+        'connection_id': '98411dc2-a15c-459a-aebe-019ef30c38a4',
+        'connection_role': 'VIEWER',
+        'entity_folder_content_role': 'VIEWER',
+        'userAttributes': {'dc_id': 4},
+        'groups': ['Embed User']
+    },
+    'DC 4 - Los Angeles CA (Admin)': {
+        'user_id': 'dc4-admin',
+        'name': 'DC 4 Admin',
+        'password': 'omni',
+        'entity': 'DC 4 - Los Angeles CA',
+        'connection_id': '98411dc2-a15c-459a-aebe-019ef30c38a4',
+        'connection_role': 'RESTRICTED_QUERIER',
+        'entity_folder_content_role': 'MANAGER',
+        'userAttributes': {'dc_id': 4},
+        'groups': ['Embed User']
+    },
+    'DC 4 - Los Angeles CA (Ops)': {
+        'user_id': 'dc4-ops',
+        'name': 'DC 4 Ops',
+        'password': 'omni',
+        'entity': 'DC 4 - Los Angeles CA',
+        'connection_id': '98411dc2-a15c-459a-aebe-019ef30c38a4',
+        'connection_role': 'RESTRICTED_QUERIER',
+        'entity_folder_content_role': 'VIEWER',
+        'userAttributes': {'dc_id': 4},
+        'groups': ['Embed User']
+    },
+    # DC 3 - Houston TX profiles
+    'DC 3 - Houston TX': {
+        'user_id': 'dc3-user',
+        'name': 'DC 3 User',
+        'password': 'omni',
+        'entity': 'DC 3 - Houston TX',
+        'connection_id': '98411dc2-a15c-459a-aebe-019ef30c38a4',
+        'connection_role': 'VIEWER',
+        'entity_folder_content_role': 'VIEWER',
+        'userAttributes': {'dc_id': 3},
+        'groups': ['Embed User']
+    },
+    'DC 3 - Houston TX (Admin)': {
+        'user_id': 'dc3-admin',
+        'name': 'DC 3 Admin',
+        'password': 'omni',
+        'entity': 'DC 3 - Houston TX',
+        'connection_id': '98411dc2-a15c-459a-aebe-019ef30c38a4',
+        'connection_role': 'RESTRICTED_QUERIER_NO_AI',
+        'entity_folder_content_role': 'MANAGER',
+        'userAttributes': {'dc_id': 3},
+        'groups': ['Embed User'],
+        'modelRoles': {'54b6b933-a900-4a2a-b731-f020459cb86e': 'RESTRICTED_QUERIER_NO_AI'}
+    },
+    'DC 3 - Houston TX (Ops)': {
+        'user_id': 'dc3-ops',
+        'name': 'DC 3 Ops',
+        'password': 'omni',
+        'entity': 'DC 3 - Houston TX',
+        'connection_id': '98411dc2-a15c-459a-aebe-019ef30c38a4',
+        'connection_role': 'RESTRICTED_QUERIER_NO_AI',
+        'entity_folder_content_role': 'VIEWER',
+        'userAttributes': {'dc_id': 3},
+        'groups': ['Embed User']
     }
-    # Add more profiles here in the future
-    # 'profile2': {
-    #     'user_id': 'user2',
-    #     'name': 'User Two',
-    #     ...
-    # }
 }
 
 if not OMNI_EMBED_SECRET:
     print("⚠️  WARNING: OMNI_EMBED_SECRET not set!")
     print("   Get your secret key from: Settings → Embed → Admin in your Omni instance")
+
+
+# Connection IDs for different dashboards/features
+ELECTRICAL_CONNECTION_ID = '8d9266b9-5233-47c6-ae3b-76d86cf6ad07'
+INVENTORY_CONNECTION_ID = '98411dc2-a15c-459a-aebe-019ef30c38a4'
+
+
+def get_tab_visibility(connection_roles):
+    """
+    Determine which tabs should be visible based on user's connection roles.
+    
+    Returns a dict with boolean flags for each tab.
+    
+    Tab visibility rules:
+    - Electrical Usage: requires electrical connection ID
+    - Inventory: requires inventory connection ID
+    - Application: requires inventory connection OR RESTRICTED_QUERIER role on any connection
+    - AI Chat: requires RESTRICTED_QUERIER role on any connection
+    
+    Args:
+        connection_roles: dict mapping connection_id -> role (e.g., {'conn_id': 'VIEWER'})
+    
+    Returns:
+        dict with keys: show_electrical_tab, show_inventory_tab, 
+                       show_application_tab, show_ai_chat_tab
+    """
+    if not isinstance(connection_roles, dict):
+        connection_roles = {}
+    
+    # Check for specific connection access
+    has_electrical_connection = ELECTRICAL_CONNECTION_ID in connection_roles
+    has_inventory_connection = INVENTORY_CONNECTION_ID in connection_roles
+    
+    # Check for RESTRICTED_QUERIER role on any connection (for Application and AI Chat tabs)
+    has_restricted_querier = any(
+        role == 'RESTRICTED_QUERIER' 
+        for role in connection_roles.values()
+    )
+    
+    # Check for RESTRICTED_QUERIER or RESTRICTED_QUERIER_NO_AI (for Application tab only)
+    has_restricted_querier_or_no_ai = any(
+        role in ('RESTRICTED_QUERIER', 'RESTRICTED_QUERIER_NO_AI')
+        for role in connection_roles.values()
+    )
+    
+    return {
+        'show_electrical_tab': has_electrical_connection,
+        'show_inventory_tab': has_inventory_connection,
+        'show_application_tab': has_inventory_connection or has_restricted_querier_or_no_ai,
+        'show_ai_chat_tab': has_restricted_querier  # Only RESTRICTED_QUERIER, not RESTRICTED_QUERIER_NO_AI
+    }
 
 
 def generate_signed_url(content_path, external_id, name, options=None):
@@ -90,12 +239,16 @@ def generate_signed_url(content_path, external_id, name, options=None):
         payload['contentPath'] = content_path
     
     # Add optional parameters
-    # Note: JSON encoded values (userAttributes, connectionRoles) should be URL encoded
+    # Note: JSON encoded values (userAttributes, connectionRoles, groups) should be URL encoded
     for key, value in options.items():
         if value is not None:
             if isinstance(value, dict):
                 # JSON encode dictionaries and URL encode them
                 json_value = json.dumps(value, separators=(',', ':'), sort_keys=True)
+                payload[key] = urllib.parse.quote(json_value)
+            elif isinstance(value, list):
+                # JSON encode lists (e.g., groups) and URL encode them
+                json_value = json.dumps(value, separators=(',', ':'))
                 payload[key] = urllib.parse.quote(json_value)
             elif isinstance(value, bool):
                 # Convert boolean to lowercase string
@@ -203,11 +356,30 @@ def login():
                 return render_template('login.html', error='Invalid JSON in userAttributes field')
         
         # connectionRoles - build from connectionId and connectionRole dropdowns
+        # Only set if both ID and role are provided; exclude parameter if role is not selected
         connection_id = request.form.get('connectionId', '').strip()
         connection_role = request.form.get('connectionRole', '').strip()
+        logger.info(f"Login form - connectionId: '{connection_id}', connectionRole: '{connection_role}'")
         if connection_id and connection_role:
             # Build connectionRoles as JSON object
             session['connectionRoles'] = {connection_id: connection_role}
+            logger.info(f"Set connectionRoles in session: {session['connectionRoles']}")
+        else:
+            # Exclude connectionRoles parameter if role is not selected (even if ID is populated)
+            if 'connectionRoles' in session:
+                logger.info("Clearing connectionRoles from session (ID or role missing)")
+            session.pop('connectionRoles', None)
+        
+        # modelRoles - build from modelId and modelRole dropdowns
+        # Only set if both ID and role are provided; exclude parameter if role is not selected
+        model_id = request.form.get('modelId', '').strip()
+        model_role = request.form.get('modelRole', '').strip()
+        if model_id and model_role:
+            # Build modelRoles as JSON object
+            session['modelRoles'] = {model_id: model_role}
+        else:
+            # Exclude modelRoles parameter if role is not selected (even if ID is populated)
+            session.pop('modelRoles', None)
         
         # entityFolderContentRole
         if request.form.get('entityFolderContentRole'):
@@ -245,15 +417,13 @@ def dashboard():
     if 'user_id' not in session:
         return redirect(url_for('login'))
     
-    # Check if user has RESTRICTED_QUERIER role to show Application tab
+    # Get connection roles from session
     connection_roles = session.get('connectionRoles', {})
-    has_restricted_querier = False
-    if isinstance(connection_roles, dict):
-        # Check if any connection has RESTRICTED_QUERIER role
-        has_restricted_querier = any(
-            role == 'RESTRICTED_QUERIER' 
-            for role in connection_roles.values()
-        )
+    logger.info(f"Dashboard - connection_roles from session: {connection_roles}")
+    
+    # Determine tab visibility based on connection roles
+    tab_visibility = get_tab_visibility(connection_roles)
+    logger.info(f"Dashboard - tab_visibility: {tab_visibility}")
     
     return render_template('dashboard.html',
                          org=OMNI_ORG,
@@ -261,7 +431,7 @@ def dashboard():
                          user_id=session.get('user_id'),
                          user_name=session.get('name'),
                          last_embed_url=session.get('last_embed_url', ''),
-                         show_application_tab=has_restricted_querier)
+                         **tab_visibility)
 
 
 @app.route('/api/embed-url', methods=['POST'])
@@ -282,11 +452,12 @@ def get_embed_url():
         mode = data.get('mode', '')
         content_path = data.get('contentPath')
         
-        # For APPLICATION mode, use root path
+        # For APPLICATION mode, use provided contentPath or default to "/root" (Hub page)
         # For other modes, use provided contentPath or default dashboard
         if mode == 'APPLICATION':
-            # For APPLICATION mode, use root path to show full application
-            content_path = "/"
+            # For APPLICATION mode, use provided contentPath or default to "/root" (Hub page)
+            if not content_path:
+                content_path = "/root"
         elif not content_path:
             dashboard_id = data.get('dashboardId', DEFAULT_DASHBOARD_ID)
             content_path = f"/dashboards/{dashboard_id}"

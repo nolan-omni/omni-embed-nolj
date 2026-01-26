@@ -31,6 +31,62 @@
             display: flex;
             flex-direction: column;
             box-shadow: 2px 0 4px rgba(0,0,0,0.1);
+            transition: width 0.3s ease;
+            position: relative;
+        }
+        
+        .sidebar.collapsed {
+            width: 50px; /* Minimal width to prevent overlap */
+        }
+        
+        .sidebar.collapsed .sidebar-header,
+        .sidebar.collapsed .sidebar-tabs,
+        .sidebar.collapsed .sidebar-footer {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        /* Ensure collapsed sidebar doesn't overlap content */
+        .sidebar.collapsed {
+            min-width: 50px;
+            overflow: visible; /* Allow toggle button to be visible */
+        }
+        
+        .collapse-toggle {
+            position: absolute;
+            top: 20px;
+            right: -15px;
+            width: 30px;
+            height: 30px;
+            background: #2c3e50;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            z-index: 100;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .collapse-toggle:hover {
+            background: #34495e;
+            transform: scale(1.1);
+        }
+        
+        /* When sidebar is collapsed, keep toggle button visible on sidebar */
+        .sidebar.collapsed .collapse-toggle {
+            position: absolute;
+            right: -15px;
+            top: 20px;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            transform: rotate(180deg);
+            z-index: 101;
         }
         
         .sidebar-header {
@@ -148,7 +204,9 @@
         }
         
         #omniFrameElectrical,
-        #omniFrameApplication {
+        #omniFrameInventory,
+        #omniFrameApplication,
+        #omniFrameAiChat {
             width: 100%;
             height: 100%;
             flex: 1;
@@ -269,6 +327,62 @@
             word-break: break-all;
             white-space: pre-wrap;
             margin: 0;
+        }
+        
+        .url-params-section {
+            margin-bottom: 15px;
+        }
+        
+        .url-params-section h4 {
+            margin: 0 0 10px 0;
+            color: #333;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .url-params-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        .url-params-table thead {
+            background: #f5f5f5;
+        }
+        
+        .url-params-table th {
+            padding: 8px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .url-params-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #eee;
+            word-break: break-word;
+        }
+        
+        .url-params-table tbody tr:hover {
+            background: #f9f9f9;
+        }
+        
+        .url-params-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .url-params-table .param-name {
+            font-weight: 500;
+            color: #333;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .url-params-table .param-value {
+            color: #666;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 12px;
         }
         
         .copy-btn {
@@ -398,7 +512,13 @@
         /* Popup positions */
         .guide-popup.top-left {
             top: 150px;
-            left: 300px; /* Shifted right by 100px */
+            left: calc(250px + 50px); /* Account for sidebar width (250px) + margin */
+            transition: left 0.3s ease;
+        }
+        
+        /* Adjust position when sidebar is collapsed - handled by JavaScript */
+        .guide-popup.top-left.collapsed-sidebar {
+            left: calc(50px + 50px); /* Account for minimal sidebar width (50px) + margin */
         }
         
         .guide-popup.bottom-center {
@@ -415,28 +535,39 @@
 <body>
     <div class="dashboard-container">
         <!-- Sidebar -->
-        <div class="sidebar">
+        <div class="sidebar" id="sidebar">
+            <button class="collapse-toggle" onclick="toggleSidebar()" title="Collapse/Expand sidebar">◀</button>
             <div class="sidebar-header">
                 <h2>📊 Dashboard</h2>
                 <p>{{ user_name }}</p>
             </div>
             
             <div class="sidebar-tabs">
+                {% if show_electrical_tab %}
                 <div class="tab-item active" data-tab="electrical">
                     <span>⚡ Electrical Usage</span>
                 </div>
+                {% endif %}
+                {% if show_inventory_tab %}
+                <div class="tab-item {% if not show_electrical_tab %}active{% endif %}" data-tab="inventory">
+                    <span>📦 Inventory</span>
+                </div>
+                {% endif %}
                 {% if show_application_tab %}
-                <div class="tab-item" data-tab="application">
+                <div class="tab-item {% if not show_electrical_tab and not show_inventory_tab %}active{% endif %}" data-tab="application">
                     <span>📱 Application</span>
+                </div>
+                {% endif %}
+                {% if show_ai_chat_tab %}
+                <div class="tab-item {% if not show_electrical_tab and not show_inventory_tab and not show_application_tab %}active{% endif %}" data-tab="ai-chat">
+                    <span>🤖 AI Chat</span>
                 </div>
                 {% endif %}
                 <!-- More tabs can be added here -->
             </div>
             
             <div class="sidebar-footer">
-                {% if last_embed_url %}
-                <button class="url-btn" onclick="showUrlModal()">📋 View Session URL</button>
-                {% endif %}
+                <button class="url-btn" id="urlBtn" onclick="showUrlModal()" {% if not last_embed_url %}style="display: none;"{% endif %}>📋 View Session URL</button>
                 <button class="logout-btn" onclick="window.location.href='{{ url_for('logout') }}'">Logout</button>
             </div>
         </div>
@@ -444,13 +575,19 @@
         <!-- Main Content -->
         <div class="main-content">
             <div class="content-header">
-                <h1 id="contentTitle">Electrical Usage</h1>
+                <h1 id="contentTitle">
+                    {% if show_electrical_tab %}Electrical Usage
+                    {% elif show_inventory_tab %}Inventory
+                    {% elif show_application_tab %}Application
+                    {% else %}Dashboard{% endif %}
+                </h1>
             </div>
             
             <div class="content-body">
                 <div class="error" id="errorMessage"></div>
                 
                 <!-- Electrical Usage Tab -->
+                {% if show_electrical_tab %}
                 <div class="tab-content active" id="electrical-tab">
                     <!-- Instructional Guide -->
                     <div class="guide-overlay" id="guideOverlay">
@@ -462,14 +599,35 @@
                         <iframe id="omniFrameElectrical" title="Omni Dashboard - Electrical Usage"></iframe>
                     </div>
                 </div>
+                {% endif %}
+                
+                <!-- Inventory Tab -->
+                {% if show_inventory_tab %}
+                <div class="tab-content {% if not show_electrical_tab %}active{% endif %}" id="inventory-tab">
+                    <div class="iframe-container">
+                        <div class="loading" id="loading-inventory">Loading dashboard...</div>
+                        <iframe id="omniFrameInventory" title="Omni Dashboard - Inventory"></iframe>
+                    </div>
+                </div>
+                {% endif %}
                 
                 <!-- Application Tab -->
-                <div class="tab-content" id="application-tab">
+                {% if show_application_tab %}
+                <div class="tab-content {% if not show_electrical_tab and not show_inventory_tab %}active{% endif %}" id="application-tab">
                     <div class="iframe-container">
                         <div class="loading" id="loading-application">Loading application...</div>
                         <iframe id="omniFrameApplication" title="Omni Application"></iframe>
                     </div>
                 </div>
+                {% endif %}
+                {% if show_ai_chat_tab %}
+                <div class="tab-content {% if not show_electrical_tab and not show_inventory_tab and not show_application_tab %}active{% endif %}" id="ai-chat-tab">
+                    <div class="iframe-container">
+                        <div class="loading" id="loading-ai-chat">Loading AI Chat...</div>
+                        <iframe id="omniFrameAiChat" title="Omni AI Chat"></iframe>
+                    </div>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -484,6 +642,23 @@
             <div class="url-display-container">
                 <p class="url-display-url" id="sessionUrl">{{ last_embed_url }}</p>
             </div>
+            
+            <!-- URL Parameters Table -->
+            <div class="url-params-section">
+                <h4>URL Parameters</h4>
+                <table class="url-params-table" id="urlParamsTable">
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="urlParamsBody">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+            
             <button class="copy-btn" onclick="copyUrl()" id="copyBtn">Copy URL</button>
         </div>
     </div>
@@ -519,6 +694,17 @@
             
             // Reset UI
             errorDiv.style.display = 'none';
+            
+            // Check if iframe already has a URL cached
+            if (frame.src && frame.src !== 'about:blank') {
+                // URL already exists, just show the iframe
+                frame.style.display = 'block';
+                loadingDiv.style.display = 'none';
+                updateUrlDisplay(frame.src);
+                return;
+            }
+            
+            // No cached URL, generate a new one
             frame.style.display = 'none';
             loadingDiv.style.display = 'flex';
             
@@ -560,14 +746,25 @@
             }
         }
         
-        // Load application (full app mode)
-        async function loadApplication() {
+        // Load dashboard for Inventory tab
+        async function loadInventoryDashboard() {
             const errorDiv = document.getElementById('errorMessage');
-            const loadingDiv = document.getElementById('loading-application');
-            const frame = document.getElementById('omniFrameApplication');
+            const loadingDiv = document.getElementById('loading-inventory');
+            const frame = document.getElementById('omniFrameInventory');
             
             // Reset UI
             errorDiv.style.display = 'none';
+            
+            // Check if iframe already has a URL cached
+            if (frame.src && frame.src !== 'about:blank') {
+                // URL already exists, just show the iframe
+                frame.style.display = 'block';
+                loadingDiv.style.display = 'none';
+                updateUrlDisplay(frame.src);
+                return;
+            }
+            
+            // No cached URL, generate a new one
             frame.style.display = 'none';
             loadingDiv.style.display = 'flex';
             
@@ -578,8 +775,68 @@
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        mode: 'APPLICATION'  // Full application mode
-                        // contentPath will be set to "/" by backend
+                        dashboardId: '138a425e'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    const errorMsg = data.error || data.message || 'Failed to generate embed URL';
+                    console.error('API Error (Inventory):', data);
+                    throw new Error(errorMsg);
+                }
+                
+                // Log the embed URL before setting it to the iframe
+                console.log('📋 Generated Embed URL (Inventory):');
+                console.log(data.embedUrl);
+                
+                // Set iframe source and show it
+                frame.src = data.embedUrl;
+                frame.style.display = 'block';
+                loadingDiv.style.display = 'none';
+                
+                // Update URL display
+                updateUrlDisplay(data.embedUrl);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showError(error.message || 'Failed to load dashboard. Please check your configuration.');
+                loadingDiv.style.display = 'none';
+            }
+        }
+        
+        // Load application (full app mode)
+        async function loadApplication() {
+            const errorDiv = document.getElementById('errorMessage');
+            const loadingDiv = document.getElementById('loading-application');
+            const frame = document.getElementById('omniFrameApplication');
+            
+            // Reset UI
+            errorDiv.style.display = 'none';
+            
+            // Check if iframe already has a URL cached
+            if (frame.src && frame.src !== 'about:blank') {
+                // URL already exists, just show the iframe
+                frame.style.display = 'block';
+                loadingDiv.style.display = 'none';
+                updateUrlDisplay(frame.src);
+                return;
+            }
+            
+            // No cached URL, generate a new one
+            frame.style.display = 'none';
+            loadingDiv.style.display = 'flex';
+            
+            try {
+                const response = await fetch('/api/embed-url', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        mode: 'APPLICATION',  // Full application mode
+                        contentPath: '/root'  // Default to Hub page
                     })
                 });
                 
@@ -611,6 +868,63 @@
             }
         }
         
+        // Load AI Chat
+        async function loadAiChat() {
+            const errorDiv = document.getElementById('errorMessage');
+            const loadingDiv = document.getElementById('loading-ai-chat');
+            const frame = document.getElementById('omniFrameAiChat');
+            
+            // Reset UI
+            errorDiv.style.display = 'none';
+            
+            // Check if iframe already has a URL cached
+            if (frame.src && frame.src !== 'about:blank') {
+                // URL already exists, just show the iframe
+                frame.style.display = 'block';
+                loadingDiv.style.display = 'none';
+                updateUrlDisplay(frame.src);
+                return;
+            }
+            
+            // No cached URL, generate a new one
+            frame.style.display = 'none';
+            loadingDiv.style.display = 'flex';
+            
+            try {
+                const response = await fetch('/api/embed-url', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        contentPath: '/chat'  // AI Chat page
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    const errorMsg = data.error || data.message || 'Failed to generate embed URL';
+                    console.error('API Error (AI Chat):', data);
+                    throw new Error(errorMsg);
+                }
+                
+                // Set iframe source and show it
+                frame.src = data.embedUrl;
+                frame.style.display = 'block';
+                loadingDiv.style.display = 'none';
+                
+                // Update URL display
+                updateUrlDisplay(data.embedUrl);
+                
+            } catch (error) {
+                console.error('Error loading AI Chat:', error);
+                const errorMsg = error.message || 'Failed to load AI Chat. Please check your configuration.';
+                showError(errorMsg);
+                loadingDiv.style.display = 'none';
+            }
+        }
+        
         // Function to update the URL display
         function updateUrlDisplay(url) {
             const urlDisplay = document.getElementById('sessionUrl');
@@ -618,11 +932,17 @@
                 urlDisplay.textContent = url;
             }
             
-            // Show the URL button in sidebar if it exists
-            const urlBtn = document.querySelector('.url-btn');
-            if (urlBtn && !urlBtn.parentElement) {
-                // Button should already be in sidebar, but ensure it's visible
+            // Ensure URL button is visible in sidebar
+            const urlBtn = document.getElementById('urlBtn');
+            if (urlBtn) {
                 urlBtn.style.display = 'block';
+                urlBtn.style.visibility = 'visible';
+            }
+            
+            // If modal is open, update the parameters table
+            const modal = document.getElementById('urlModal');
+            if (modal && modal.classList.contains('show')) {
+                parseUrlParams();
             }
         }
         
@@ -631,6 +951,83 @@
             const modal = document.getElementById('urlModal');
             if (modal) {
                 modal.classList.add('show');
+                parseUrlParams();
+            }
+        }
+        
+        // Parse URL parameters and display in table
+        function parseUrlParams() {
+            const urlDisplay = document.getElementById('sessionUrl');
+            const paramsBody = document.getElementById('urlParamsBody');
+            
+            if (!urlDisplay || !paramsBody) return;
+            
+            const url = urlDisplay.textContent.trim();
+            if (!url) return;
+            
+            // Clear existing rows
+            paramsBody.innerHTML = '';
+            
+            try {
+                const urlObj = new URL(url);
+                const params = new URLSearchParams(urlObj.search);
+                
+                // Parameters to exclude
+                const excludeParams = ['signature', 'nonce'];
+                
+                // Sort parameters for better readability
+                const sortedParams = Array.from(params.entries())
+                    .filter(([key]) => !excludeParams.includes(key))
+                    .sort(([a], [b]) => a.localeCompare(b));
+                
+                if (sortedParams.length === 0) {
+                    const row = paramsBody.insertRow();
+                    const cell = row.insertCell();
+                    cell.colSpan = 2;
+                    cell.textContent = 'No parameters found';
+                    cell.style.textAlign = 'center';
+                    cell.style.color = '#999';
+                    cell.style.fontStyle = 'italic';
+                    return;
+                }
+                
+                sortedParams.forEach(([key, value]) => {
+                    const row = paramsBody.insertRow();
+                    
+                    // Parameter name cell
+                    const nameCell = row.insertCell();
+                    nameCell.className = 'param-name';
+                    nameCell.textContent = key;
+                    
+                    // Parameter value cell
+                    const valueCell = row.insertCell();
+                    valueCell.className = 'param-value';
+                    
+                    // Decode URL-encoded values for better readability
+                    let decodedValue = decodeURIComponent(value);
+                    
+                    // Try to format JSON values if they look like JSON
+                    if ((decodedValue.startsWith('{') && decodedValue.endsWith('}')) ||
+                        (decodedValue.startsWith('[') && decodedValue.endsWith(']'))) {
+                        try {
+                            const parsed = JSON.parse(decodedValue);
+                            decodedValue = JSON.stringify(parsed, null, 2);
+                            valueCell.style.whiteSpace = 'pre-wrap';
+                        } catch (e) {
+                            // Not valid JSON, use as-is
+                        }
+                    }
+                    
+                    valueCell.textContent = decodedValue;
+                });
+            } catch (e) {
+                console.error('Error parsing URL:', e);
+                const row = paramsBody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 2;
+                cell.textContent = 'Error parsing URL parameters';
+                cell.style.textAlign = 'center';
+                cell.style.color = '#d32f2f';
             }
         }
         
@@ -735,8 +1132,12 @@
                     setTimeout(() => {
                         showElectricalGuide();
                     }, 1000);
+                } else if (tabId === 'inventory') {
+                    loadInventoryDashboard();
                 } else if (tabId === 'application') {
                     loadApplication();
+                } else if (tabId === 'ai-chat') {
+                    loadAiChat();
                 }
             });
         });
@@ -780,6 +1181,9 @@
                 
                 // Set position
                 popup.className = `guide-popup ${step.position || 'top-left'}`;
+                
+                // Update position based on current sidebar state
+                updateGuidePositions();
                 
                 // Show overlay and popup
                 overlay.classList.add('show');
@@ -920,13 +1324,60 @@
             }
         });
         
-        // Load electrical dashboard when page loads
+        // Sidebar toggle function
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar) {
+                sidebar.classList.toggle('collapsed');
+                // Update guide positions when sidebar state changes
+                updateGuidePositions();
+            }
+        }
+        
+        // Update guide positions based on sidebar state
+        function updateGuidePositions() {
+            const sidebar = document.getElementById('sidebar');
+            const popup = document.getElementById('guidePopup');
+            if (!popup || !sidebar) return;
+            
+            const isCollapsed = sidebar.classList.contains('collapsed');
+            const sidebarWidth = isCollapsed ? 50 : 250; // Minimal width when collapsed
+            
+            // Update top-left popup position
+            if (popup.classList.contains('top-left')) {
+                popup.style.left = `calc(${sidebarWidth}px + 50px)`;
+                // Also toggle class for CSS transitions
+                if (isCollapsed) {
+                    popup.classList.add('collapsed-sidebar');
+                } else {
+                    popup.classList.remove('collapsed-sidebar');
+                }
+            }
+        }
+        
+        // Load electrical dashboard when page loads (if tab is visible)
         window.addEventListener('DOMContentLoaded', () => {
-            loadElectricalDashboard();
-            // Show guide after a short delay to ensure iframe is loaded
-            setTimeout(() => {
-                showElectricalGuide();
-            }, 1500);
+            // Determine which tab should be active and load it
+            const electricalTab = document.getElementById('electrical-tab');
+            const inventoryTab = document.getElementById('inventory-tab');
+            const applicationTab = document.getElementById('application-tab');
+            
+            if (electricalTab && electricalTab.classList.contains('active')) {
+                loadElectricalDashboard();
+                // Show guide after a short delay to ensure iframe is loaded
+                setTimeout(() => {
+                    showElectricalGuide();
+                }, 1500);
+            } else if (inventoryTab && inventoryTab.classList.contains('active')) {
+                loadInventoryDashboard();
+            } else if (applicationTab && applicationTab.classList.contains('active')) {
+                loadApplication();
+            } else {
+                const aiChatTab = document.getElementById('ai-chat-tab');
+                if (aiChatTab && aiChatTab.classList.contains('active')) {
+                    loadAiChat();
+                }
+            }
         });
     </script>
 </body>
