@@ -193,6 +193,64 @@
             height: 100%;
         }
         
+        .inventory-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            align-items: center;
+        }
+        
+        .filter-pill {
+            padding: 6px 16px;
+            border: 1px solid #d0d0d0;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: #333;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        
+        .filter-pill:hover {
+            background: #f0f0f0;
+            border-color: #999;
+        }
+        
+        .filter-pill.active {
+            background: #6366f1;
+            border-color: #6366f1;
+            color: white;
+        }
+        
+        .filter-pill.active:hover {
+            background: #4f46e5;
+            border-color: #4f46e5;
+        }
+        
+        .filter-clear-btn {
+            padding: 6px 16px;
+            border: 1px solid #dc2626;
+            background: #dc2626;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: white;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            margin-left: auto;
+        }
+        
+        .filter-clear-btn:hover {
+            background: #b91c1c;
+            border-color: #b91c1c;
+        }
+        
         .iframe-container {
             background: white;
             overflow: hidden;
@@ -516,6 +574,11 @@
             transition: left 0.3s ease;
         }
         
+        /* Adjust top position if there are filter pills (for inventory tab guides) */
+        #inventory-tab .guide-popup.top-left {
+            top: calc(150px + 60px); /* Offset by filter pills height (~60px) */
+        }
+        
         /* Adjust position when sidebar is collapsed - handled by JavaScript */
         .guide-popup.top-left.collapsed-sidebar {
             left: calc(50px + 50px); /* Account for minimal sidebar width (50px) + margin */
@@ -529,6 +592,210 @@
         
         .guide-popup.bottom-center .guide-popup-arrow {
             animation: bounceDown 1.5s ease-in-out infinite;
+        }
+        
+        /* Discount Modal Styles */
+        .discount-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .discount-modal-overlay.show {
+            display: flex;
+        }
+        
+        .discount-modal {
+            background: white;
+            border-radius: 12px;
+            padding: 0;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: fadeInScale 0.3s ease-out;
+        }
+        
+        .discount-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .discount-modal-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 20px;
+            font-weight: 600;
+        }
+        
+        .discount-modal-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #666;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+        
+        .discount-modal-close:hover {
+            background: #f0f0f0;
+        }
+        
+        .discount-modal-body {
+            padding: 24px;
+        }
+        
+        .product-info {
+            display: flex;
+            gap: 16px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            align-items: center;
+        }
+        
+        .product-image-container {
+            width: 80px;
+            height: 80px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .product-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .product-image-placeholder {
+            font-size: 32px;
+            color: #999;
+        }
+        
+        .product-details {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .product-name {
+            margin: 0 0 8px 0;
+            color: #333;
+            font-size: 16px;
+            font-weight: 600;
+            word-wrap: break-word;
+        }
+        
+        .product-sku {
+            margin: 0;
+            color: #666;
+            font-size: 13px;
+        }
+        
+        .discount-modal-label {
+            margin: 0 0 16px 0;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .discount-options {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        
+        .discount-option {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #d0d0d0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            transition: all 0.2s ease;
+        }
+        
+        .discount-option:hover {
+            border-color: #6366f1;
+            background: #f5f5ff;
+        }
+        
+        .discount-option.active {
+            background: #6366f1;
+            border-color: #6366f1;
+            color: white;
+        }
+        
+        .discount-modal-footer {
+            display: flex;
+            gap: 12px;
+            padding: 20px 24px;
+            border-top: 1px solid #e0e0e0;
+            justify-content: flex-end;
+        }
+        
+        .discount-btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .discount-btn.cancel-btn {
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        .discount-btn.cancel-btn:hover {
+            background: #e0e0e0;
+        }
+        
+        .discount-btn.confirm-btn {
+            background: #6366f1;
+            color: white;
+        }
+        
+        .discount-btn.confirm-btn:hover {
+            background: #4f46e5;
+        }
+        
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
         }
     </style>
 </head>
@@ -604,6 +871,21 @@
                 <!-- Inventory Tab -->
                 {% if show_inventory_tab %}
                 <div class="tab-content {% if not show_electrical_tab %}active{% endif %}" id="inventory-tab">
+                    {% if enable_inventory_filters %}
+                    <div class="inventory-filters">
+                        <button class="filter-pill" data-filter="Jeans">Jeans</button>
+                        <button class="filter-pill" data-filter="Shorts">Shorts</button>
+                        <button class="filter-pill" data-filter="Swim">Swim</button>
+                        <button class="filter-pill" data-filter="Accessories">Accessories</button>
+                        <button class="filter-pill" data-filter="Tops & Tees">Tops & Tees</button>
+                        <button class="filter-pill" data-filter="Active">Active</button>
+                        <button class="filter-pill" data-filter="Fashion Hoodies & Sweatshirts">Fashion Hoodies & Sweatshirts</button>
+                        <button class="filter-pill" data-filter="Sleep & Lounge">Sleep & Lounge</button>
+                        <button class="filter-pill" data-filter="Clothing Sets">Clothing Sets</button>
+                        <button class="filter-pill" data-filter="Pants">Pants</button>
+                        <button class="filter-clear-btn" id="clearFiltersBtn" style="display: none;">Remove filters</button>
+                    </div>
+                    {% endif %}
                     <div class="iframe-container">
                         <div class="loading" id="loading-inventory">Loading dashboard...</div>
                         <iframe id="omniFrameInventory" title="Omni Dashboard - Inventory"></iframe>
@@ -660,6 +942,40 @@
             </div>
             
             <button class="copy-btn" onclick="copyUrl()" id="copyBtn">Copy URL</button>
+        </div>
+    </div>
+    
+    <!-- Discount Modal -->
+    <div class="discount-modal-overlay" id="discountModalOverlay" onclick="if(event.target === this) closeDiscountModal()">
+        <div class="discount-modal" tabindex="-1">
+            <div class="discount-modal-header">
+                <h3>Create Product Discount</h3>
+                <button class="discount-modal-close" onclick="closeDiscountModal()">×</button>
+            </div>
+            <div class="discount-modal-body">
+                <!-- Product Information -->
+                <div class="product-info" id="productInfo">
+                    <div class="product-image-container">
+                        <img id="productImage" src="" alt="Product image" class="product-image" style="display: none;">
+                        <div class="product-image-placeholder" id="productImagePlaceholder">📦</div>
+                    </div>
+                    <div class="product-details">
+                        <h4 class="product-name" id="productName">Product Name</h4>
+                        <p class="product-sku" id="productSku">SKU: -</p>
+                    </div>
+                </div>
+                
+                <p class="discount-modal-label">Select discount amount:</p>
+                <div class="discount-options">
+                    <button class="discount-option active" data-discount="10">10%</button>
+                    <button class="discount-option" data-discount="15">15%</button>
+                    <button class="discount-option" data-discount="20">20%</button>
+                </div>
+            </div>
+            <div class="discount-modal-footer">
+                <button class="discount-btn cancel-btn" onclick="closeDiscountModal()">Cancel</button>
+                <button class="discount-btn confirm-btn" onclick="confirmDiscount()">Confirm discount</button>
+            </div>
         </div>
     </div>
 
@@ -1134,6 +1450,7 @@
                     }, 1000);
                 } else if (tabId === 'inventory') {
                     loadInventoryDashboard();
+                    initInventoryFilters();
                 } else if (tabId === 'application') {
                     loadApplication();
                 } else if (tabId === 'ai-chat') {
@@ -1239,8 +1556,15 @@
         
         // Make reset function available globally for easy access
         window.resetGuide = function() {
-            GuideSystem.reset();
+            localStorage.removeItem(GuideSystem.storageKey);
+            GuideSystem.currentStep = 0;
+            GuideSystem.steps = [];
             console.log('✅ Guide reset! It will show again on next page load.');
+            // If on electrical tab, show guide immediately
+            const electricalTab = document.getElementById('electrical-tab');
+            if (electricalTab && electricalTab.classList.contains('active')) {
+                showElectricalGuide();
+            }
         };
         
         // Guide positioning helper - shows coordinates and allows testing positions
@@ -1370,6 +1694,7 @@
                 }, 1500);
             } else if (inventoryTab && inventoryTab.classList.contains('active')) {
                 loadInventoryDashboard();
+                initInventoryFilters();
             } else if (applicationTab && applicationTab.classList.contains('active')) {
                 loadApplication();
             } else {
@@ -1378,6 +1703,329 @@
                     loadAiChat();
                 }
             }
+        });
+        
+        // Inventory Filter Pills
+        // Store event handlers to prevent duplicate listeners
+        let inventoryFilterHandlers = {
+            pills: new Map(),
+            clearBtn: null
+        };
+        
+        function initInventoryFilters() {
+            const filterPills = document.querySelectorAll('#inventory-tab .filter-pill');
+            const inventoryFrame = document.getElementById('omniFrameInventory');
+            const clearBtn = document.getElementById('clearFiltersBtn');
+            
+            // Remove existing event listeners to prevent duplicates
+            filterPills.forEach((pill, index) => {
+                // Remove old listener if it exists
+                if (inventoryFilterHandlers.pills.has(pill)) {
+                    const oldHandler = inventoryFilterHandlers.pills.get(pill);
+                    pill.removeEventListener('click', oldHandler);
+                }
+                
+                // Create new handler
+                const handler = function() {
+                    // Toggle active state (multi-select)
+                    this.classList.toggle('active');
+                    updateFilters(inventoryFrame, filterPills, clearBtn);
+                };
+                
+                // Store and attach new listener
+                inventoryFilterHandlers.pills.set(pill, handler);
+                pill.addEventListener('click', handler);
+            });
+            
+            // Clear filters button - remove old listener if exists
+            if (clearBtn) {
+                if (inventoryFilterHandlers.clearBtn) {
+                    clearBtn.removeEventListener('click', inventoryFilterHandlers.clearBtn);
+                }
+                
+                // Create new handler
+                const clearHandler = function() {
+                    filterPills.forEach(p => p.classList.remove('active'));
+                    clearBtn.style.display = 'none';
+                    clearDashboardFilter(inventoryFrame);
+                };
+                
+                // Store and attach new listener
+                inventoryFilterHandlers.clearBtn = clearHandler;
+                clearBtn.addEventListener('click', clearHandler);
+            }
+        }
+        
+        function updateFilters(iframe, filterPills, clearBtn) {
+            if (!iframe || !iframe.contentWindow) {
+                console.warn('Inventory iframe not ready for filter event');
+                return;
+            }
+            
+            // Get all active filter values
+            const activeFilters = Array.from(filterPills)
+                .filter(pill => pill.classList.contains('active'))
+                .map(pill => pill.getAttribute('data-filter'));
+            
+            // Show/hide clear button based on active filters
+            if (clearBtn) {
+                clearBtn.style.display = activeFilters.length > 0 ? 'block' : 'none';
+            }
+            
+            // If no active filters, clear the dashboard filter
+            if (activeFilters.length === 0) {
+                clearDashboardFilter(iframe);
+                return; // Exit early - don't send filter event
+            }
+            
+            // Construct the filter URL parameter with multiple values
+            // Format: f--<filter_id>={"values":["value1","value2"]}
+            // Filter field: ecomm__inventory_items.product_category
+            const filterId = 'ecomm__inventory_items.product_category';
+            const filterObject = {
+                values: activeFilters
+            };
+            const filterJson = JSON.stringify(filterObject);
+            const filterUrlParameter = `f--${filterId}=${encodeURIComponent(filterJson)}`;
+            
+            const event = {
+                name: 'dashboard:filter-change-by-url-parameter',
+                payload: {
+                    filterUrlParameter: filterUrlParameter
+                }
+            };
+            
+            try {
+                iframe.contentWindow.postMessage(event, '*');
+                console.log('Sent filter event to dashboard:', event);
+            } catch (error) {
+                console.error('Error sending filter event:', error);
+            }
+        }
+        
+        function clearDashboardFilter(iframe) {
+            if (!iframe || !iframe.contentWindow) {
+                console.warn('Inventory iframe not ready for clear filter event');
+                return;
+            }
+            
+            // Send a filter with empty values array to clear all filters
+            // Format: f--<filter_id>={"values":[]}
+            const filterId = 'ecomm__inventory_items.product_category';
+            const filterObject = {
+                values: []
+            };
+            const filterJson = JSON.stringify(filterObject);
+            const filterUrlParameter = `f--${filterId}=${encodeURIComponent(filterJson)}`;
+            
+            const event = {
+                name: 'dashboard:filter-change-by-url-parameter',
+                payload: {
+                    filterUrlParameter: filterUrlParameter
+                }
+            };
+            
+            try {
+                iframe.contentWindow.postMessage(event, '*');
+                console.log('Cleared dashboard filter:', event);
+            } catch (error) {
+                console.error('Error clearing filter:', error);
+            }
+        }
+        
+        // Discount Modal Functionality
+        let selectedDiscount = 10; // Default to 10%
+        let currentProductData = null; // Store product data from event
+        
+        // Listen for events from Omni dashboard iframes
+        window.addEventListener('message', function(event) {
+            // Listen for create-product-discount event from Omni markdown visualizations
+            // Omni markdown sends events in format:
+            // {
+            //   "source": "omni",
+            //   "name": "custom-markdown-event",
+            //   "payload": {
+            //     "name": "create-product-discount",
+            //     "data": "product_name,sku,image_url",
+            //     "type": "click" | "mouseover" | "mouseleave" | etc.
+            //   }
+            // }
+            if (event.data && typeof event.data === 'object') {
+                // Check if it's a custom markdown event from Omni
+                if (event.data.name === 'custom-markdown-event' && 
+                    event.data.payload && 
+                    event.data.payload.name === 'create-product-discount') {
+                    
+                    // Only process click events, ignore mouseover, mouseleave, etc.
+                    if (event.data.payload.type === 'click') {
+                        const eventData = event.data.payload.data || '';
+                        console.log('✅ Received create-product-discount click event:', {
+                            eventName: event.data.payload.name,
+                            eventData: eventData,
+                            fullEvent: event.data
+                        });
+                        showDiscountModal({ 
+                            eventName: event.data.payload.name, 
+                            eventData: eventData 
+                        });
+                    }
+                }
+            }
+        });
+        
+        function showDiscountModal(eventData) {
+            const modal = document.getElementById('discountModalOverlay');
+            if (!modal) return;
+            
+            // Parse event data - format: "product_name,product_sku,image_url"
+            let productName = 'Product Name';
+            let productSku = 'SKU: -';
+            let productImage = '';
+            
+            // Handle both { eventData: '...' } and direct string
+            const eventDataString = eventData.eventData || eventData.data || eventData.payload || '';
+            
+            if (eventDataString) {
+                const dataParts = eventDataString.split(',');
+                if (dataParts.length >= 3) {
+                    productName = dataParts[0].trim() || 'Product Name';
+                    productSku = dataParts[1].trim() || 'SKU: -';
+                    productImage = dataParts[2].trim() || '';
+                } else if (dataParts.length === 2) {
+                    productName = dataParts[0].trim() || 'Product Name';
+                    productSku = dataParts[1].trim() || 'SKU: -';
+                } else if (dataParts.length === 1) {
+                    productName = dataParts[0].trim() || 'Product Name';
+                }
+            }
+            
+            // Add https:// to image URL if it doesn't have a protocol
+            if (productImage && !productImage.match(/^https?:\/\//i)) {
+                productImage = 'https://' + productImage;
+            }
+            
+            // Store product data
+            currentProductData = {
+                name: productName,
+                sku: productSku,
+                image: productImage
+            };
+            
+            // Update modal with product information
+            const nameEl = document.getElementById('productName');
+            const skuEl = document.getElementById('productSku');
+            const imageEl = document.getElementById('productImage');
+            const placeholderEl = document.getElementById('productImagePlaceholder');
+            
+            if (nameEl) nameEl.textContent = productName;
+            if (skuEl) skuEl.textContent = `SKU: ${productSku}`;
+            
+            // Handle product image
+            if (imageEl && placeholderEl) {
+                if (productImage) {
+                    imageEl.src = productImage;
+                    imageEl.style.display = 'block';
+                    placeholderEl.style.display = 'none';
+                    imageEl.onerror = function() {
+                        // If image fails to load, show placeholder
+                        imageEl.style.display = 'none';
+                        placeholderEl.style.display = 'flex';
+                    };
+                } else {
+                    imageEl.style.display = 'none';
+                    placeholderEl.style.display = 'flex';
+                }
+            }
+            
+            // Reset to default 10%
+            selectedDiscount = 10;
+            updateDiscountSelection();
+            modal.classList.add('show');
+            
+            // Focus the modal so Escape key works immediately
+            // Use setTimeout to ensure the modal is visible before focusing
+            setTimeout(() => {
+                const discountModal = modal.querySelector('.discount-modal');
+                if (discountModal) {
+                    discountModal.focus();
+                }
+            }, 10);
+        }
+        
+        function closeDiscountModal() {
+            const modal = document.getElementById('discountModalOverlay');
+            if (modal) {
+                modal.classList.remove('show');
+                // Remove focus from modal
+                const discountModal = modal.querySelector('.discount-modal');
+                if (discountModal) {
+                    discountModal.blur();
+                }
+            }
+        }
+        
+        // Handle discount option clicks
+        document.addEventListener('DOMContentLoaded', function() {
+            const discountOptions = document.querySelectorAll('.discount-option');
+            discountOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    selectedDiscount = parseInt(this.getAttribute('data-discount'));
+                    updateDiscountSelection();
+                });
+            });
+        });
+        
+        function updateDiscountSelection() {
+            const discountOptions = document.querySelectorAll('.discount-option');
+            discountOptions.forEach(option => {
+                const discount = parseInt(option.getAttribute('data-discount'));
+                if (discount === selectedDiscount) {
+                    option.classList.add('active');
+                } else {
+                    option.classList.remove('active');
+                }
+            });
+        }
+        
+        function confirmDiscount() {
+            const productInfo = currentProductData ? 
+                ` for ${currentProductData.name} (SKU: ${currentProductData.sku})` : '';
+            console.log(`Discount created: ${selectedDiscount}%${productInfo}`);
+            // In a real implementation, you would send this to your backend API
+            // For now, just log to console as requested
+            closeDiscountModal();
+        }
+        
+        // Close modal on Escape key - listen on document level so it works immediately
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' || e.keyCode === 27) {
+                const discountModal = document.getElementById('discountModalOverlay');
+                if (discountModal && discountModal.classList.contains('show')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeDiscountModal();
+                }
+            }
+        }, true); // Use capture phase to catch event early
+        
+        // Test function to manually trigger the discount modal (for debugging)
+        window.testDiscountModal = function(productName, productSku, productImage) {
+            productName = productName || 'Test Product';
+            productSku = productSku || 'TEST-SKU-123';
+            productImage = productImage || '';
+            const eventData = {
+                eventName: 'create-product-discount',
+                eventData: `${productName},${productSku},${productImage}`
+            };
+            console.log('🧪 Testing discount modal with:', eventData);
+            showDiscountModal(eventData);
+        };
+        
+        // Log helper on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log('💡 Discount Modal Debugging:');
+            console.log('   testDiscountModal("Product Name", "SKU123", "https://image-url.jpg") - Test the modal');
+            console.log('   All messages from Omni iframes will be logged to console');
         });
     </script>
 </body>

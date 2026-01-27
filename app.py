@@ -32,6 +32,9 @@ OMNI_API_URL = f"https://{OMNI_ORG}.omniapp.co/embed/sso/generate-url"
 OMNI_BASE_URL = f"https://{OMNI_ORG}.embed-omniapp.co"
 DEFAULT_DASHBOARD_ID = '4cea55ad'
 
+# Feature flags
+ENABLE_INVENTORY_FILTERS = os.getenv('ENABLE_INVENTORY_FILTERS', 'true').lower() == 'true'
+
 # User profiles for quick login
 USER_PROFILES = {
     'nolj': {
@@ -431,6 +434,7 @@ def dashboard():
                          user_id=session.get('user_id'),
                          user_name=session.get('name'),
                          last_embed_url=session.get('last_embed_url', ''),
+                         enable_inventory_filters=ENABLE_INVENTORY_FILTERS,
                          **tab_visibility)
 
 
